@@ -114,10 +114,22 @@ Files created or modified in `attachment/` during a successful Codex turn are se
 | `CODEX_EVENT_LOG` | No | `/root/codex-telegram/events.log` | Private app-server event log path. |
 
 The live service applies a memory guard: research children are throttled above
-1 GiB and hard-capped at 1.5 GiB, with numeric worker threads limited to one.
+4.5 GiB and hard-capped at 5 GiB, with numeric worker threads limited to one.
 An independent `codex-telegram-oom-watch.service` watches the service cgroup
 and sends an alert to the allowed Telegram chat if the hard cap ever kills a
 worker. The watcher also keeps a local `oom_watch.log` for diagnosis.
+
+The same watcher stops tool commands that agents leave behind, since they stay
+in the bridge cgroup and count against its memory limit:
+
+| Variable | Default | Rule |
+| --- | --- | --- |
+| `CODEX_TOOL_ORPHAN_GRACE_MINUTES` | `15` | A shell command whose agent has exited is stopped after this long. |
+| `CODEX_TOOL_MAX_AGE_HOURS` | `6` | Any tool command (with its children) is stopped after this long. |
+
+Set a rule to `0` to turn it off. The bridge, `codex`/`claude` processes and
+their helpers are never stopped. Each stop is logged and reported to Telegram.
+Restart `codex-telegram-oom-watch` after changing these values.
 
 Restart the bridge after changing `.env`.
 
